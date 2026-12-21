@@ -23,7 +23,9 @@ const state = {
   selection: {
     bg: 1,
     shape: 1,
-    attach: 1
+    genre: 1,
+    attach: 1,
+    fullUrl: ''
   },
   tempCompletedImage: '',
   posts: [],
@@ -32,11 +34,27 @@ const state = {
 };
 
 let fabricCanvas = null;
+let manifestData = null;
 
 // ==========================================
-// 仮画像の生成ヘルパー（本番では images/bgX_shapeY_attachZ.png に差し替え）
+// manifest.json / 背景ID解決 / 仮画像ヘルパー
 // ==========================================
-// 用意できた画像だけここに追加していく
+async function loadManifest() {
+  try {
+    const res = await fetch('./manifest.json', { cache: 'no-store' });
+    if (!res.ok) return;
+    manifestData = await res.json();
+  } catch (err) {
+    console.warn('manifest.json の読み込みに失敗したため仮素材を使用します:', err);
+  }
+}
+
+function resolveItemBg(item) {
+  if (item && typeof item.bg === 'number') return item.bg;
+  return manifestData?.defaultBg ?? state.selection.bg ?? 1;
+}
+
+// 用意できた画像だけここに追加していく（manifest.json未読込時のフォールバック用）
 const AVAILABLE_IMAGES = new Set([
   'images/bg1_shape1_attach1.png',
   'images/bg2_shape1_attach1.png',
@@ -114,6 +132,7 @@ function formatDate(isoString) {
 document.addEventListener('DOMContentLoaded', async () => {
   updateNicknameUI();
   setupEventListeners();
+  await loadManifest();
   await fetchPostsFromSupabase();
 });
 
@@ -169,20 +188,100 @@ function openNicknameModal(proceedToSelectAfter) {
 }
 
 // ==========================================
-// 背景・手すり選択モーダル
+// 背景・手すり選択モーダル（manifest.json対応）
 // ==========================================
 function openSelectModal() {
-  state.selection = { bg: 1, shape: 1, attach: 1 };
-  updateSelectionPreview();
+  state.selection = {
+    bg: manifestData?.defaultBg ?? 1,
+    shape: 1,
+    genre: 1,
+    attach: 1,
+    fullUrl: ''
+  };
+  renderSelectModalUI();
   openModal('modal-select');
 }
 
-function updateSelectionPreview() {
-  const { bg, shape, attach } = state.selection;
-  document.getElementById('btn-cycle-bg').textContent = `背景 ${bg} ▶`;
-  document.getElementById('btn-cycle-shape').textContent = `形 ${shape} ▶`;
-  document.getElementById('btn-cycle-attach').textContent = `つき方 ${attach} ▶`;
-  document.getElementById('select-preview-img').src = getSituationImageUrl(bg, shape, attach);
+function getCurrentShapeObj() {
+  if (!manifestData?.shapes) return null;
+  return manifestData.shapes.find((s) => s.id === state.selection.shape) || manifestData.shapes[0] || null;
+}
+
+function getCurrentGenreObj() {
+  const shapeObj = getCurrentShapeObj();
+  if (!shapeObj?.genres) return null;
+  return shapeObj.genres.find((g) => g.id === state.selection.genre) || shapeObj.genres[0] || null;
+}
+
+function createThumbCard(src, id, isSelected, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `thumb-card${isSelected ? ' is-selected' : ''}`;
+  btn.setAttribute('aria-label', `バリエーション ${id}`);
+
+  const img = document.createElement('img');
+  img.src = src;
+  img.alt = `バリエーション ${id}`;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+
+  btn.appendChild(img);
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+function renderSelectModalUI() {
+  document.querySelectorAll('#shape-buttons .seg-btn').forEach((btn) => {
+    const id = Number(btn.dataset.shape);
+    btn.classList.toggle('is-active', id === state.selection.shape);
+  });
+
+  document.querySelectorAll('#genre-tabs .genre-tab').forEach((btn) => {
+    const id = Number(btn.dataset.genre);
+    btn.classList.toggle('is-active', id === state.selection.genre);
+  });
+
+  const strip = document.getElementById('thumb-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+
+  const genreObj = getCurrentGenreObj();
+  const items = genreObj?.items?.length ? genreObj.items : null;
+
+  if (!items) {
+    const fallbackUrl = getSituationImageUrl(
+      state.selection.bg,
+      state.selection.shape,
+      state.selection.attach
+    );
+    state.selection.fullUrl = fallbackUrl;
+    strip.appendChild(createThumbCard(fallbackUrl, state.selection.attach, true, () => {
+      state.selection.fullUrl = fallbackUrl;
+    }));
+    return;
+  }
+
+  const hasSelected = items.some((it) => it.id === state.selection.attach);
+  if (!hasSelected) {
+    state.selection.attach = items[0].id;
+  }
+
+  items.forEach((item) => {
+    const isSelected = item.id === state.selection.attach;
+    const fullUrl = item.full || item.thumb;
+    if (isSelected) {
+      state.selection.bg = resolveItemBg(item);
+      state.selection.fullUrl = fullUrl;
+    }
+
+    const card = createThumbCard(item.thumb || fullUrl, item.id, isSelected, () => {
+      state.selection.bg = resolveItemBg(item);
+      state.selection.attach = item.id;
+      state.selection.fullUrl = fullUrl;
+      renderSelectModalUI();
+    });
+    strip.appendChild(card);
+  });
 }
 
 // ==========================================
@@ -376,11 +475,9 @@ function exportFullCanvasAsDataUrl(canvas) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
 
-  // ビューポートのズーム・パンを適用せず、元のキャンバス全体座標のまま拡大出力
   ctx.save();
   ctx.scale(ratio, ratio);
 
-  // 1. 背景画像を描画
   const bgImg = canvas.backgroundImage;
   if (bgImg && bgImg._element) {
     const scaleX = bgImg.scaleX || 1;
@@ -396,7 +493,6 @@ function exportFullCanvasAsDataUrl(canvas) {
     );
   }
 
-  // 2. 描いた線（パス）を描画
   canvas.getObjects().forEach((obj) => {
     if (obj.type === 'path' && Array.isArray(obj.path)) {
       ctx.save();
@@ -468,8 +564,8 @@ function initDrawCanvas() {
     }
   });
 
-  const { bg, shape, attach } = state.selection;
-  const imgUrl = getSituationImageUrl(bg, shape, attach);
+  const { bg, shape, attach, fullUrl } = state.selection;
+  const imgUrl = fullUrl || getSituationImageUrl(bg, shape, attach);
 
   fabric.Image.fromURL(imgUrl, (img) => {
     if (!img || !img.width || !img.height) return;
@@ -527,6 +623,8 @@ function renderPostList() {
     const img = document.createElement('img');
     img.src = post.image_url;
     img.alt = '投稿画像';
+    img.loading = 'lazy';
+    img.decoding = 'async';
     item.appendChild(img);
 
     item.addEventListener('click', () => openDetailModal(post));
@@ -655,17 +753,22 @@ function setupEventListeners() {
     closeModal('modal-nickname');
   });
 
-  document.getElementById('btn-cycle-bg').addEventListener('click', () => {
-    state.selection.bg = (state.selection.bg % 3) + 1;
-    updateSelectionPreview();
+  document.querySelectorAll('#shape-buttons .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selection.shape = Number(btn.dataset.shape);
+      state.selection.attach = 1;
+      state.selection.fullUrl = '';
+      renderSelectModalUI();
+    });
   });
-  document.getElementById('btn-cycle-shape').addEventListener('click', () => {
-    state.selection.shape = (state.selection.shape % 3) + 1;
-    updateSelectionPreview();
-  });
-  document.getElementById('btn-cycle-attach').addEventListener('click', () => {
-    state.selection.attach = (state.selection.attach % 3) + 1;
-    updateSelectionPreview();
+
+  document.querySelectorAll('#genre-tabs .genre-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selection.genre = Number(btn.dataset.genre);
+      state.selection.attach = 1;
+      state.selection.fullUrl = '';
+      renderSelectModalUI();
+    });
   });
 
   document.getElementById('backdrop-select').addEventListener('click', () => {
@@ -724,95 +827,4 @@ function setupEventListeners() {
   document.getElementById('backdrop-detail').addEventListener('click', () => {
     closeModal('modal-detail');
   });
-}
-
-let manifestData = null;
-
-// state.selection の初期値
-// selection: { bg: 1, shape: 1, genre: 1, attach: 1, fullUrl: '' }
-
-async function loadManifest() {
-  try {
-    const res = await fetch('./manifest.json', { cache: 'no-store' });
-    if (!res.ok) return;
-    manifestData = await res.json();
-  } catch (err) {
-    console.warn('manifest.json の読み込みに失敗したため仮素材を使用します:', err);
-  }
-}
-
-function getCurrentShapeObj() {
-  if (!manifestData?.shapes) return null;
-  return manifestData.shapes.find((s) => s.id === state.selection.shape) || manifestData.shapes[0] || null;
-}
-
-function getCurrentGenreObj() {
-  const shapeObj = getCurrentShapeObj();
-  if (!shapeObj?.genres) return null;
-  return shapeObj.genres.find((g) => g.id === state.selection.genre) || shapeObj.genres[0] || null;
-}
-
-function renderSelectModalUI() {
-  // 1. 形ボタンのアクティブ状態
-  document.querySelectorAll('#shape-buttons .seg-btn').forEach((btn) => {
-    const id = Number(btn.dataset.shape);
-    btn.classList.toggle('is-active', id === state.selection.shape);
-  });
-
-  // 2. ジャンルタブのアクティブ状態
-  document.querySelectorAll('#genre-tabs .genre-tab').forEach((btn) => {
-    const id = Number(btn.dataset.genre);
-    btn.classList.toggle('is-active', id === state.selection.genre);
-  });
-
-  // 3. サムネ横スクロール描画（JSONが空のときは仮画像1枚）
-  const strip = document.getElementById('thumb-strip');
-  strip.innerHTML = '';
-
-  const genreObj = getCurrentGenreObj();
-  const items = genreObj?.items?.length ? genreObj.items : null;
-
-  if (!items) {
-    const fallbackUrl = getSituationImageUrl(state.selection.bg, state.selection.shape, state.selection.attach);
-    state.selection.fullUrl = fallbackUrl;
-    strip.appendChild(createThumbCard(fallbackUrl, state.selection.attach, true, () => {
-      state.selection.fullUrl = fallbackUrl;
-    }));
-    return;
-  }
-
-  const hasSelected = items.some((it) => it.id === state.selection.attach);
-  if (!hasSelected) {
-    state.selection.attach = items[0].id;
-  }
-
-  items.forEach((item) => {
-    const isSelected = item.id === state.selection.attach;
-    const fullUrl = item.full || item.thumb;
-    if (isSelected) state.selection.fullUrl = fullUrl;
-
-    const card = createThumbCard(item.thumb || fullUrl, item.id, isSelected, () => {
-      state.selection.attach = item.id;
-      state.selection.fullUrl = fullUrl;
-      renderSelectModalUI();
-    });
-    strip.appendChild(card);
-  });
-}
-
-function createThumbCard(src, id, isSelected, onClick) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = `thumb-card${isSelected ? ' is-selected' : ''}`;
-  btn.setAttribute('aria-label', `バリエーション ${id}`);
-
-  const img = document.createElement('img');
-  img.src = src;
-  img.alt = `バリエーション ${id}`;
-  img.loading = 'lazy';
-  img.decoding = 'async';
-
-  btn.appendChild(img);
-  btn.addEventListener('click', onClick);
-  return btn;
 }
