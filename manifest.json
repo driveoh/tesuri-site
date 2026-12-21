@@ -1,0 +1,51 @@
+{
+  "bg": 1,
+  "shapes": [
+    {
+      "id": 1,
+      "label": "形 1",
+      "genres": [
+        {
+          "id": 1,
+          "label": "ジャンル1",
+          "items": [
+            { "id": 1, "thumb": "images/thumbs/bg1_s1_g1_1.webp", "full": "images/bg1_shape1_attach1.png" },
+            { "id": 2, "thumb": "images/thumbs/bg1_s1_g1_2.webp", "full": "images/bg1_shape1_attach2.png" }
+          ]
+        },
+        {
+          "id": 2,
+          "label": "ジャンル2",
+          "items": [
+            { "id": 3, "thumb": "images/thumbs/bg1_s1_g2_3.webp", "full": "images/bg1_shape1_attach3.png" }
+          ]
+        },
+        {
+          "id": 3,
+          "label": "ジャンル3",
+          "items": [
+            { "id": 4, "thumb": "images/thumbs/bg1_s1_g3_4.webp", "full": "images/bg1_shape1_attach4.png" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "label": "形 2",
+      "genres": [
+        { "id": 1, "label": "ジャンル1", "items": [] },
+        { "id": 2, "label": "ジャンル2", "items": [] },
+        { "id": 3, "label": "ジャンル3", "items": [] }
+      ]
+    },
+    {
+      "id": 3,
+      "label": "形 3",
+      "genres": [
+        { "id": 1, "label": "ジャンル1", "items": [] },
+        { "id": 2, "label": "ジャンル2", "items": [] },
+        { "id": 3, "label": "ジャンル3", "items": [] }
+      ]
+    }
+  ]
+}
