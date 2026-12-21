@@ -93,6 +93,74 @@ body {
   z-index: 20;
 }
 
+.shape-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.segmented-buttons,
+.genre-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.genre-tabs {
+  flex-wrap: wrap;
+}
+
+.seg-btn,
+.genre-tab {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seg-btn.is-active,
+.genre-tab.is-active {
+  background: #f0f4ff;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.thumb-strip {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px 2px 8px;
+}
+
+.thumb-card {
+  flex: 0 0 88px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  padding: 2px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.thumb-card.is-selected {
+  border-color: var(--accent);
+}
+
+.thumb-card img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+
+
 /* [残す] 描画画面・用途画面のレイアウト */
 .draw-workspace, .purpose-workspace { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .canvas-controls { display: flex; gap: 8px; flex-wrap: wrap; }
