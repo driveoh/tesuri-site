@@ -17,7 +17,7 @@ const MAX_ZOOM = 4;
 const SHAPE_PEN_COLORS = {
   1: '#0000ff',
   2: '#96ff28',
-  3: '#ffca00'
+  3: '#f4d60a'
 };
 
 function getPenColorByShape(shapeId) {
