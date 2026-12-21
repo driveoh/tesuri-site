@@ -39,8 +39,8 @@ let fabricCanvas = null;
 // 用意できた画像だけここに追加していく
 const AVAILABLE_IMAGES = new Set([
   'images/bg1_shape1_attach1.png',
-  'images/bg2_shape1_attach1.png'
-  'images/bg2_shape1_attach2.png'
+  'images/bg2_shape1_attach1.png',
+  'images/bg2_shape1_attach2.png',
   'images/bg2_shape1_attach3.png'
 ]);
 
