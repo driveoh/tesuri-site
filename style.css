@@ -93,6 +93,7 @@ body {
   z-index: 20;
 }
 
+/* [残す] 状況選択モーダル（形ボタン・3ジャンル・サムネ横スクロール） */
 .shape-row {
   display: flex;
   align-items: center;
@@ -133,10 +134,14 @@ body {
   display: flex;
   gap: 8px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   padding: 4px 2px 8px;
+  scrollbar-width: none;
 }
+.thumb-strip::-webkit-scrollbar { display: none; }
 
 .thumb-card {
   flex: 0 0 88px;
@@ -158,8 +163,6 @@ body {
   border-radius: 6px;
   display: block;
 }
-
-
 
 /* [残す] 描画画面・用途画面のレイアウト */
 .draw-workspace, .purpose-workspace { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
