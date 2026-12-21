@@ -42,7 +42,10 @@ let manifestData = null;
 async function loadManifest() {
   try {
     const res = await fetch('./manifest.json', { cache: 'no-store' });
-    if (!res.ok) return;
+    if (!res.ok) {
+      console.warn('manifest.json のHTTPステータス異常:', res.status);
+      return;
+    }
     manifestData = await res.json();
   } catch (err) {
     console.warn('manifest.json の読み込みに失敗したため仮素材を使用します:', err);
@@ -54,18 +57,16 @@ function resolveItemBg(item) {
   return manifestData?.defaultBg ?? state.selection.bg ?? 1;
 }
 
-// 用意できた画像だけここに追加していく（manifest.json未読込時のフォールバック用）
+// manifest.json が読めないときのフォールバック用（.webp に統一）
 const AVAILABLE_IMAGES = new Set([
-  'images/bg1_shape1_attach1.png',
-  'images/bg2_shape1_attach1.png',
-  'images/bg2_shape1_attach2.png',
-  'images/bg2_shape1_attach3.png'
+  'images/bg1_shape1_wall_001.webp'
 ]);
 
 function getSituationImageUrl(bg, shape, attach) {
-  const path = `images/bg${bg}_shape${shape}_attach${attach}.png`;
-  if (AVAILABLE_IMAGES.has(path)) {
-    return path;
+  const padded = String(attach).padStart(3, '0');
+  const webpPath = `images/bg${bg}_shape${shape}_wall_${padded}.webp`;
+  if (AVAILABLE_IMAGES.has(webpPath)) {
+    return webpPath;
   }
 
   const canvas = document.createElement('canvas');
@@ -224,6 +225,9 @@ function createThumbCard(src, id, isSelected, onClick) {
   img.alt = `バリエーション ${id}`;
   img.loading = 'lazy';
   img.decoding = 'async';
+  img.addEventListener('error', () => {
+    console.warn('サムネ読み込み失敗:', src);
+  });
 
   btn.appendChild(img);
   btn.addEventListener('click', onClick);
@@ -231,6 +235,8 @@ function createThumbCard(src, id, isSelected, onClick) {
 }
 
 function renderSelectModalUI() {
+  const shapeObj = getCurrentShapeObj();
+
   document.querySelectorAll('#shape-buttons .seg-btn').forEach((btn) => {
     const id = Number(btn.dataset.shape);
     btn.classList.toggle('is-active', id === state.selection.shape);
@@ -238,6 +244,10 @@ function renderSelectModalUI() {
 
   document.querySelectorAll('#genre-tabs .genre-tab').forEach((btn) => {
     const id = Number(btn.dataset.genre);
+    const matchedGenre = shapeObj?.genres?.find((g) => g.id === id);
+    if (matchedGenre?.label) {
+      btn.textContent = matchedGenre.label;
+    }
     btn.classList.toggle('is-active', id === state.selection.genre);
   });
 
@@ -568,7 +578,10 @@ function initDrawCanvas() {
   const imgUrl = fullUrl || getSituationImageUrl(bg, shape, attach);
 
   fabric.Image.fromURL(imgUrl, (img) => {
-    if (!img || !img.width || !img.height) return;
+    if (!img || !img.width || !img.height) {
+      console.warn('キャンバス背景の読み込みに失敗:', imgUrl);
+      return;
+    }
     fabricCanvas.setBackgroundImage(img, fabricCanvas.renderAll.bind(fabricCanvas), {
       scaleX: size / img.width,
       scaleY: size / img.height
