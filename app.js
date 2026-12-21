@@ -539,3 +539,187 @@ function openDetailModal(post) {
   document.getElementById('detail-nickname').textContent = post.nickname ? `by ${post.nickname}` : '';
   openModal('modal-detail');
 }
+
+// ==========================================
+// Supabaseへの投稿処理
+// ==========================================
+async function submitPostToSupabase(purposeText) {
+  if (state.isSubmitting) return;
+  state.isSubmitting = true;
+
+  const submitBtn = document.getElementById('btn-submit-post');
+  const originalLabel = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = '投稿中...';
+
+  try {
+    const blob = dataUrlToBlob(state.tempCompletedImage);
+    const fileName = `post_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.png`;
+
+    const { error: uploadError } = await supabaseClient.storage
+      .from(STORAGE_BUCKET)
+      .upload(fileName, blob, {
+        contentType: 'image/png',
+        cacheControl: '3600',
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: publicUrlData } = supabaseClient.storage
+      .from(STORAGE_BUCKET)
+      .getPublicUrl(fileName);
+
+    const imageUrl = publicUrlData.publicUrl;
+
+    const { data: insertedRows, error: insertError } = await supabaseClient
+      .from('posts')
+      .insert([
+        {
+          image_url: imageUrl,
+          purpose: purposeText,
+          nickname: state.nickname,
+          background_id: state.selection.bg,
+          shape_id: state.selection.shape,
+          attachment_id: state.selection.attach
+        }
+      ])
+      .select();
+
+    if (insertError) throw insertError;
+
+    if (insertedRows && insertedRows[0]) {
+      state.posts.unshift(insertedRows[0]);
+    } else {
+      await fetchPostsFromSupabase();
+    }
+
+    document.getElementById('filter-bg').value = '';
+    document.getElementById('filter-shape').value = '';
+    document.getElementById('filter-attach').value = '';
+
+    renderPostList();
+    showScreen('screen-list');
+  } catch (err) {
+    console.error('投稿エラー:', err);
+    alert('投稿に失敗しました。通信状況やSupabaseの設定を確認してください。');
+    submitBtn.disabled = false;
+  } finally {
+    submitBtn.textContent = originalLabel;
+    state.isSubmitting = false;
+  }
+}
+
+// ==========================================
+// イベントリスナー登録
+// ==========================================
+function setupEventListeners() {
+  ['filter-bg', 'filter-shape', 'filter-attach'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', renderPostList);
+  });
+
+  document.getElementById('btn-edit-nickname').addEventListener('click', () => {
+    openNicknameModal(false);
+  });
+
+  document.getElementById('btn-start-post').addEventListener('click', () => {
+    if (!state.nickname) {
+      openNicknameModal(true);
+    } else {
+      openSelectModal();
+    }
+  });
+
+  const nicknameInput = document.getElementById('input-nickname');
+  const saveNicknameBtn = document.getElementById('btn-save-nickname');
+  nicknameInput.addEventListener('input', () => {
+    saveNicknameBtn.disabled = nicknameInput.value.trim().length === 0;
+  });
+
+  saveNicknameBtn.addEventListener('click', () => {
+    const name = nicknameInput.value.trim();
+    if (!name) return;
+    state.nickname = name;
+    localStorage.setItem('tesuri_nickname', name);
+    updateNicknameUI();
+    closeModal('modal-nickname');
+
+    if (state.isFirstPostFlow) {
+      openSelectModal();
+    }
+  });
+
+  document.getElementById('btn-cancel-nickname').addEventListener('click', () => {
+    closeModal('modal-nickname');
+  });
+
+  document.getElementById('btn-cycle-bg').addEventListener('click', () => {
+    state.selection.bg = (state.selection.bg % 3) + 1;
+    updateSelectionPreview();
+  });
+  document.getElementById('btn-cycle-shape').addEventListener('click', () => {
+    state.selection.shape = (state.selection.shape % 3) + 1;
+    updateSelectionPreview();
+  });
+  document.getElementById('btn-cycle-attach').addEventListener('click', () => {
+    state.selection.attach = (state.selection.attach % 3) + 1;
+    updateSelectionPreview();
+  });
+
+  document.getElementById('backdrop-select').addEventListener('click', () => {
+    closeModal('modal-select');
+  });
+
+  document.getElementById('btn-start-draw').addEventListener('click', () => {
+    closeModal('modal-select');
+    showScreen('screen-draw');
+    initDrawCanvas();
+  });
+
+  document.getElementById('btn-back-to-select').addEventListener('click', () => {
+    showScreen('screen-list');
+    openSelectModal();
+  });
+
+  const toggleModeBtn = document.getElementById('btn-toggle-mode');
+  if (toggleModeBtn) {
+    toggleModeBtn.addEventListener('click', () => {
+      setPanZoomMode(!state.isPanZoomMode);
+    });
+  }
+
+  document.getElementById('btn-clear-canvas').addEventListener('click', () => {
+    clearDrawingObjects();
+  });
+
+  document.getElementById('btn-done-draw').addEventListener('click', () => {
+    state.tempCompletedImage = exportFullCanvasAsDataUrl(fabricCanvas);
+    document.getElementById('completed-preview').src = state.tempCompletedImage;
+
+    const purposeInput = document.getElementById('input-purpose');
+    purposeInput.value = '';
+    document.getElementById('btn-submit-post').disabled = true;
+
+    showScreen('screen-purpose');
+  });
+
+  document.getElementById('btn-back-to-draw').addEventListener('click', () => {
+    showScreen('screen-draw');
+  });
+
+  const purposeInput = document.getElementById('input-purpose');
+  const submitPostBtn = document.getElementById('btn-submit-post');
+  purposeInput.addEventListener('input', () => {
+    submitPostBtn.disabled = purposeInput.value.trim().length === 0 || state.isSubmitting;
+  });
+
+  submitPostBtn.addEventListener('click', () => {
+    const purposeText = purposeInput.value.trim();
+    if (!purposeText) return;
+    submitPostToSupabase(purposeText);
+  });
+
+  document.getElementById('backdrop-detail').addEventListener('click', () => {
+    closeModal('modal-detail');
+  });
+}
