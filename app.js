@@ -8,11 +8,21 @@ const STORAGE_BUCKET = 'tesuri-images';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ==========================================
-// 出力解像度・ズーム設定
+// 出力解像度・ズーム・ペン色設定
 // ==========================================
 const EXPORT_SIZE = 1000;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 4;
+
+const SHAPE_PEN_COLORS = {
+  1: '#0000ff',
+  2: '#96ff28',
+  3: '#ffca00'
+};
+
+function getPenColorByShape(shapeId) {
+  return SHAPE_PEN_COLORS[Number(shapeId)] || SHAPE_PEN_COLORS[1];
+}
 
 // ==========================================
 // 状態管理
@@ -503,6 +513,8 @@ function exportFullCanvasAsDataUrl(canvas) {
     );
   }
 
+  const fallbackColor = getPenColorByShape(state.selection.shape);
+
   canvas.getObjects().forEach((obj) => {
     if (obj.type === 'path' && Array.isArray(obj.path)) {
       ctx.save();
@@ -529,7 +541,7 @@ function exportFullCanvasAsDataUrl(canvas) {
         }
       });
 
-      ctx.strokeStyle = obj.stroke || '#e63946';
+      ctx.strokeStyle = obj.stroke || fallbackColor;
       ctx.lineWidth = obj.strokeWidth || 4;
       ctx.lineCap = obj.strokeLineCap || 'round';
       ctx.lineJoin = obj.strokeLineJoin || 'round';
@@ -564,7 +576,7 @@ function initDrawCanvas() {
     skipTargetFind: true
   });
 
-  fabricCanvas.freeDrawingBrush.color = '#e63946';
+  fabricCanvas.freeDrawingBrush.color = getPenColorByShape(state.selection.shape);
   fabricCanvas.freeDrawingBrush.width = Math.max(3, Math.round(size * 0.009));
 
   fabricCanvas.on('path:created', (opt) => {
