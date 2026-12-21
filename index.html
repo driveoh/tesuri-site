@@ -139,27 +139,31 @@
   <!-- ==========================================
        ③ 背景・手すり選択モーダル
   =========================================== -->
+  
   <div id="modal-select" class="modal hidden">
     <div id="backdrop-select" class="modal-backdrop"></div>
     <div class="modal-content">
       <h3>状況を選ぶ</h3>
-      <div class="select-preview-box">
-        <img id="select-preview-img" src="" alt="選択中のプレビュー">
-      </div>
-      <div class="selector-list">
-        <div class="selector-row">
-          <span class="selector-label">背景</span>
-          <button id="btn-cycle-bg" type="button" class="btn-cycle">背景 1 ▶</button>
-        </div>
-        <div class="selector-row">
-          <span class="selector-label">形</span>
-          <button id="btn-cycle-shape" type="button" class="btn-cycle">形 1 ▶</button>
-        </div>
-        <div class="selector-row">
-          <span class="selector-label">つき方</span>
-          <button id="btn-cycle-attach" type="button" class="btn-cycle">つき方 1 ▶</button>
+
+      <div class="shape-row">
+        <span class="selector-label">形</span>
+        <div id="shape-buttons" class="segmented-buttons" role="group" aria-label="形の選択">
+          <button type="button" class="seg-btn is-active" data-shape="1">形 1</button>
+          <button type="button" class="seg-btn" data-shape="2">形 2</button>
+          <button type="button" class="seg-btn" data-shape="3">形 3</button>
         </div>
       </div>
+
+      <div id="genre-tabs" class="genre-tabs" role="tablist" aria-label="つき方のジャンル">
+        <button type="button" class="genre-tab is-active" data-genre="1">ジャンル1</button>
+        <button type="button" class="genre-tab" data-genre="2">ジャンル2</button>
+        <button type="button" class="genre-tab" data-genre="3">ジャンル3</button>
+      </div>
+
+      <div id="thumb-strip" class="thumb-strip" aria-label="バリエーション一覧">
+        <!-- JSで選択中ジャンル内のサムネを生成 -->
+      </div>
+
       <button id="btn-start-draw" type="button" class="btn-primary full-width">これにする</button>
     </div>
   </div>
