@@ -145,7 +145,7 @@ body {
 .thumb-strip::-webkit-scrollbar { display: none; }
 
 .thumb-card {
-  flex: 0 0 clamp(220px, 68vw, 320px);
+  flex: 0 0 min(360px, calc(100vw - 82px));
   scroll-snap-align: start;
   border: 2px solid transparent;
   border-radius: 10px;
@@ -224,7 +224,7 @@ body {
   position: relative;
   z-index: 101;
   width: 100%;
-  max-width: 440px;
+  max-width: min(420px, calc(100vw - 32px));
   max-height: 90vh;
   overflow-y: auto;
   background: var(--surface);
