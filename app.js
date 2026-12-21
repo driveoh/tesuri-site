@@ -40,6 +40,8 @@ let fabricCanvas = null;
 const AVAILABLE_IMAGES = new Set([
   'images/bg1_shape1_attach1.png',
   'images/bg2_shape1_attach1.png'
+  'images/bg2_shape1_attach2.png'
+  'images/bg2_shape1_attach3.png'
 ]);
 
 function getSituationImageUrl(bg, shape, attach) {
