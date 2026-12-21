@@ -37,11 +37,16 @@ let fabricCanvas = null;
 // 仮画像の生成ヘルパー（本番では images/bgX_shapeY_attachZ.png に差し替え）
 // ==========================================
 function getSituationImageUrl(bg, shape, attach) {
-  if (bg === 1 && shape === 1 && attach === 1) {
-    return 'images/bg1_shape1_attach1.png';
-  }
-  if (bg === 2 && shape === 1 && attach === 1) {
-    return 'images/bg2_shape1_attach1.png';
+  // 用意できた画像だけここに追加していく
+const AVAILABLE_IMAGES = new Set([
+  'images/bg1_shape1_attach1.png',
+  'images/bg2_shape1_attach1.png'
+]);
+
+function getSituationImageUrl(bg, shape, attach) {
+  const path = `images/bg${bg}_shape${shape}_attach${attach}.png`;
+  if (AVAILABLE_IMAGES.has(path)) {
+    return path;
   }
 
   const canvas = document.createElement('canvas');
@@ -50,8 +55,9 @@ function getSituationImageUrl(bg, shape, attach) {
   const ctx = canvas.getContext('2d');
 
   const bgColors = ['#eef6f0', '#eef2f8', '#fdf5ec'];
-  ctx.fillStyle = bgColors[bg - 1];
+  ctx.fillStyle = bgColors[(bg - 1) % bgColors.length];
   ctx.fillRect(0, 0, 600, 600);
+  // ...（以降、グリッド・手すり線・仮素材テキスト描画はそのまま）
 
   ctx.strokeStyle = 'rgba(0,0,0,0.06)';
   ctx.lineWidth = 2;
