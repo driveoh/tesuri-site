@@ -536,4 +536,6 @@ function openDetailModal(post) {
   document.getElementById('detail-img').src = post.image_url;
   document.getElementById('detail-purpose').textContent = post.purpose;
   document.getElementById('detail-date').textContent = formatDate(post.created_at);
-  document.getElementById('detail-nickname
+  document.getElementById('detail-nickname').textContent = post.nickname ? `by ${post.nickname}` : '';
+  openModal('modal-detail');
+}
