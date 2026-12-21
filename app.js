@@ -565,7 +565,7 @@ function initDrawCanvas() {
   });
 
   fabricCanvas.freeDrawingBrush.color = '#e63946';
-  fabricCanvas.freeDrawingBrush.width = Math.max(4, Math.round(size * 0.012));
+  fabricCanvas.freeDrawingBrush.width = Math.max(3, Math.round(size * 0.009));
 
   fabricCanvas.on('path:created', (opt) => {
     if (opt && opt.path) {
