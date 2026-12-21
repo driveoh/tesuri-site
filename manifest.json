@@ -1,5 +1,5 @@
 {
-  "bg": 1,
+  "defaultBg": 1,
   "shapes": [
     {
       "id": 1,
@@ -7,25 +7,43 @@
       "genres": [
         {
           "id": 1,
-          "label": "ジャンル1",
+          "label": "wall",
           "items": [
-            { "id": 1, "thumb": "images/thumbs/bg1_s1_g1_1.webp", "full": "images/bg1_shape1_attach1.png" },
-            { "id": 2, "thumb": "images/thumbs/bg1_s1_g1_2.webp", "full": "images/bg1_shape1_attach2.png" }
+            { "id": 1, "bg": 1, "thumb": "images/bg1_shape1_wall_001.webp", "full": "images/bg1_shape1_wall_001.webp" },
+            { "id": 2, "bg": 1, "thumb": "images/bg1_shape1_wall_002.webp", "full": "images/bg1_shape1_wall_002.webp" },
+            { "id": 3, "bg": 1, "thumb": "images/bg1_shape1_wall_003.webp", "full": "images/bg1_shape1_wall_003.webp" },
+            { "id": 4, "bg": 1, "thumb": "images/bg1_shape1_wall_004.webp", "full": "images/bg1_shape1_wall_004.webp" },
+            { "id": 5, "bg": 1, "thumb": "images/bg1_shape1_wall_005.webp", "full": "images/bg1_shape1_wall_005.webp" },
+            { "id": 6, "bg": 1, "thumb": "images/bg1_shape1_wall_006.webp", "full": "images/bg1_shape1_wall_006.webp" },
+            { "id": 7, "bg": 1, "thumb": "images/bg1_shape1_wall_007.webp", "full": "images/bg1_shape1_wall_007.webp" },
+            { "id": 8, "bg": 1, "thumb": "images/bg1_shape1_wall_008.webp", "full": "images/bg1_shape1_wall_008.webp" },
+            { "id": 9, "bg": 1, "thumb": "images/bg1_shape1_wall_009.webp", "full": "images/bg1_shape1_wall_009.webp" },
+            { "id": 10, "bg": 1, "thumb": "images/bg1_shape1_wall_010.webp", "full": "images/bg1_shape1_wall_010.webp" },
+            { "id": 11, "bg": 1, "thumb": "images/bg1_shape1_wall_011.webp", "full": "images/bg1_shape1_wall_011.webp" },
+            { "id": 12, "bg": 1, "thumb": "images/bg1_shape1_wall_012.webp", "full": "images/bg1_shape1_wall_012.webp" },
+            { "id": 13, "bg": 1, "thumb": "images/bg1_shape1_wall_013.webp", "full": "images/bg1_shape1_wall_013.webp" },
+            { "id": 14, "bg": 1, "thumb": "images/bg1_shape1_wall_014.webp", "full": "images/bg1_shape1_wall_014.webp" },
+            { "id": 15, "bg": 1, "thumb": "images/bg1_shape1_wall_015.webp", "full": "images/bg1_shape1_wall_015.webp" },
+            { "id": 16, "bg": 1, "thumb": "images/bg1_shape1_wall_016.webp", "full": "images/bg1_shape1_wall_016.webp" },
+            { "id": 17, "bg": 1, "thumb": "images/bg1_shape1_wall_017.webp", "full": "images/bg1_shape1_wall_017.webp" },
+            { "id": 18, "bg": 1, "thumb": "images/bg1_shape1_wall_018.webp", "full": "images/bg1_shape1_wall_018.webp" },
+            { "id": 19, "bg": 1, "thumb": "images/bg1_shape1_wall_019.webp", "full": "images/bg1_shape1_wall_019.webp" },
+            { "id": 20, "bg": 1, "thumb": "images/bg1_shape1_wall_020.webp", "full": "images/bg1_shape1_wall_020.webp" },
+            { "id": 21, "bg": 1, "thumb": "images/bg1_shape1_wall_021.webp", "full": "images/bg1_shape1_wall_021.webp" },
+            { "id": 22, "bg": 1, "thumb": "images/bg1_shape1_wall_022.webp", "full": "images/bg1_shape1_wall_022.webp" },
+            { "id": 23, "bg": 1, "thumb": "images/bg1_shape1_wall_023.webp", "full": "images/bg1_shape1_wall_023.webp" },
+            { "id": 24, "bg": 1, "thumb": "images/bg1_shape1_wall_024.webp", "full": "images/bg1_shape1_wall_024.webp" }
           ]
         },
         {
           "id": 2,
-          "label": "ジャンル2",
-          "items": [
-            { "id": 3, "thumb": "images/thumbs/bg1_s1_g2_3.webp", "full": "images/bg1_shape1_attach3.png" }
-          ]
+          "label": "floor",
+          "items": []
         },
         {
           "id": 3,
-          "label": "ジャンル3",
-          "items": [
-            { "id": 4, "thumb": "images/thumbs/bg1_s1_g3_4.webp", "full": "images/bg1_shape1_attach4.png" }
-          ]
+          "label": "others",
+          "items": []
         }
       ]
     },
