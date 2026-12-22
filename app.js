@@ -363,3 +363,492 @@ function setupPanZoomHandlers(canvas, upperEl) {
   let lastPinchMid = null;
 
   function getTouchDistance(t1, t2) {
+    return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+  }
+
+  function getMidpoint(t1, t2, rect) {
+    return {
+      x: (t1.clientX + t2.clientX) / 2 - rect.left,
+      y: (t1.clientY + t2.clientY) / 2 - rect.top
+    };
+  }
+
+  upperEl.addEventListener('touchstart', (e) => {
+    if (!state.isPanZoomMode) return;
+
+    const rect = upperEl.getBoundingClientRect();
+
+    if (e.touches.length === 2) {
+      isPinching = true;
+      isDragging = false;
+      lastPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+      lastPinchMid = getMidpoint(e.touches[0], e.touches[1], rect);
+    } else if (e.touches.length === 1) {
+      isPinching = false;
+      isDragging = true;
+      lastPoint = {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top
+      };
+    }
+  }, { passive: true });
+
+  upperEl.addEventListener('touchmove', (e) => {
+    if (!state.isPanZoomMode) return;
+
+    const rect = upperEl.getBoundingClientRect();
+
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      isPinching = true;
+      isDragging = false;
+
+      const dist = getTouchDistance(e.touches[0], e.touches[1]);
+      const mid = getMidpoint(e.touches[0], e.touches[1], rect);
+
+      if (lastPinchDist > 0 && lastPinchMid) {
+        const scaleFactor = dist / lastPinchDist;
+        const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * scaleFactor));
+        canvas.zoomToPoint(new fabric.Point(mid.x, mid.y), nextZoom);
+
+        const dx = mid.x - lastPinchMid.x;
+        const dy = mid.y - lastPinchMid.y;
+        canvas.relativePan(new fabric.Point(dx, dy));
+
+        clampViewportTransform(canvas);
+        canvas.renderAll();
+      }
+
+      lastPinchDist = dist;
+      lastPinchMid = mid;
+    } else if (e.touches.length === 1 && isDragging && lastPoint) {
+      e.preventDefault();
+
+      const currentPoint = {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top
+      };
+
+      const dx = currentPoint.x - lastPoint.x;
+      const dy = currentPoint.y - lastPoint.y;
+      canvas.relativePan(new fabric.Point(dx, dy));
+      clampViewportTransform(canvas);
+      canvas.renderAll();
+
+      lastPoint = currentPoint;
+    }
+  }, { passive: false });
+
+  function handleTouchEnd(e) {
+    if (!state.isPanZoomMode) return;
+
+    if (e.touches.length === 0) {
+      isDragging = false;
+      isPinching = false;
+      lastPoint = null;
+      lastPinchDist = 0;
+      lastPinchMid = null;
+    } else if (e.touches.length === 1) {
+      isPinching = false;
+      lastPinchDist = 0;
+      lastPinchMid = null;
+      const rect = upperEl.getBoundingClientRect();
+      isDragging = true;
+      lastPoint = {
+        x: e.touches[0].clientX - rect.left,
+        y: e.touches[0].clientY - rect.top
+      };
+    }
+  }
+
+  upperEl.addEventListener('touchend', handleTouchEnd, { passive: true });
+  upperEl.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+  // PCでのホイール拡大縮小にも対応
+  upperEl.addEventListener('wheel', (e) => {
+    if (!state.isPanZoomMode) return;
+    e.preventDefault();
+
+    const rect = upperEl.getBoundingClientRect();
+    const point = new fabric.Point(e.clientX - rect.left, e.clientY - rect.top);
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * factor));
+
+    canvas.zoomToPoint(point, nextZoom);
+    clampViewportTransform(canvas);
+    canvas.renderAll();
+  }, { passive: false });
+}
+
+// ==========================================
+// ズーム／移動状態に関わらず、元の全体画角 (EXPORT_SIZE x EXPORT_SIZE) で出力
+// ==========================================
+function exportFullCanvasAsDataUrl(canvas) {
+  const displaySize = canvas.getWidth();
+  const ratio = EXPORT_SIZE / displaySize;
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = EXPORT_SIZE;
+  outCanvas.height = EXPORT_SIZE;
+  const ctx = outCanvas.getContext('2d');
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, EXPORT_SIZE, EXPORT_SIZE);
+
+  ctx.save();
+  ctx.scale(ratio, ratio);
+
+  const bgImg = canvas.backgroundImage;
+  if (bgImg && bgImg._element) {
+    const scaleX = bgImg.scaleX || 1;
+    const scaleY = bgImg.scaleY || 1;
+    const left = bgImg.left || 0;
+    const top = bgImg.top || 0;
+    ctx.drawImage(
+      bgImg._element,
+      left,
+      top,
+      (bgImg.width || bgImg._element.width) * scaleX,
+      (bgImg.height || bgImg._element.height) * scaleY
+    );
+  }
+
+  const fallbackColor = getPenColorByShape(state.selection.shape);
+
+  canvas.getObjects().forEach((obj) => {
+    if (obj.type === 'path' && Array.isArray(obj.path)) {
+      ctx.save();
+      const matrix = obj.calcTransformMatrix();
+      ctx.transform(matrix[0], matrix[1], matrix[2], matrix[3], matrix[4], matrix[5]);
+
+      const pathOffsetX = obj.pathOffset ? obj.pathOffset.x : 0;
+      const pathOffsetY = obj.pathOffset ? obj.pathOffset.y : 0;
+      ctx.translate(-pathOffsetX, -pathOffsetY);
+
+      ctx.beginPath();
+      obj.path.forEach((cmd) => {
+        const type = cmd[0];
+        if (type === 'M') {
+          ctx.moveTo(cmd[1], cmd[2]);
+        } else if (type === 'L') {
+          ctx.lineTo(cmd[1], cmd[2]);
+        } else if (type === 'Q') {
+          ctx.quadraticCurveTo(cmd[1], cmd[2], cmd[3], cmd[4]);
+        } else if (type === 'C') {
+          ctx.bezierCurveTo(cmd[1], cmd[2], cmd[3], cmd[4], cmd[5], cmd[6]);
+        } else if (type === 'Z') {
+          ctx.closePath();
+        }
+      });
+
+      ctx.strokeStyle = obj.stroke || fallbackColor;
+      ctx.lineWidth = obj.strokeWidth || 4;
+      ctx.lineCap = obj.strokeLineCap || 'round';
+      ctx.lineJoin = obj.strokeLineJoin || 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+
+  ctx.restore();
+
+  return outCanvas.toDataURL('image/png');
+}
+
+// ==========================================
+// Fabric.js 描画キャンバスの初期化
+// ==========================================
+function initDrawCanvas() {
+  const wrapper = document.getElementById('canvas-wrapper');
+  const size = wrapper.clientWidth;
+
+  if (fabricCanvas) {
+    fabricCanvas.dispose();
+  }
+
+  state.isPanZoomMode = false;
+
+  fabricCanvas = new fabric.Canvas('draw-canvas', {
+    width: size,
+    height: size,
+    isDrawingMode: true,
+    selection: false,
+    skipTargetFind: true
+  });
+
+  fabricCanvas.freeDrawingBrush.color = getPenColorByShape(state.selection.shape);
+  fabricCanvas.freeDrawingBrush.width = Math.max(3, Math.round(size * 0.009));
+
+  fabricCanvas.on('path:created', (opt) => {
+    if (opt && opt.path) {
+      opt.path.selectable = false;
+      opt.path.evented = false;
+    }
+  });
+
+  const { bg, shape, attach, fullUrl } = state.selection;
+  const imgUrl = fullUrl || getSituationImageUrl(bg, shape, attach);
+
+  fabric.Image.fromURL(imgUrl, (img) => {
+    if (!img || !img.width || !img.height) {
+      console.warn('キャンバス背景の読み込みに失敗:', imgUrl);
+      return;
+    }
+    fabricCanvas.setBackgroundImage(img, fabricCanvas.renderAll.bind(fabricCanvas), {
+      scaleX: size / img.width,
+      scaleY: size / img.height
+    });
+  }, { crossOrigin: 'anonymous' });
+
+  updateModeUI();
+
+  const upperEl = fabricCanvas.upperCanvasEl || document.querySelector('#canvas-wrapper .upper-canvas');
+  if (upperEl) {
+    setupPanZoomHandlers(fabricCanvas, upperEl);
+  }
+}
+
+function clearDrawingObjects() {
+  if (!fabricCanvas) return;
+  fabricCanvas.getObjects().forEach((obj) => {
+    fabricCanvas.remove(obj);
+  });
+  fabricCanvas.renderAll();
+}
+
+// ==========================================
+// 投稿一覧表示 & 絞り込み
+// ==========================================
+function renderPostList() {
+  const grid = document.getElementById('post-grid');
+  const emptyMsg = document.getElementById('empty-message');
+  const filterBg = document.getElementById('filter-bg').value;
+  const filterShape = document.getElementById('filter-shape').value;
+  const filterAttach = document.getElementById('filter-attach').value;
+
+  const filtered = state.posts.filter((post) => {
+    if (filterBg && String(post.background_id) !== filterBg) return false;
+    if (filterShape && String(post.shape_id) !== filterShape) return false;
+    if (filterAttach && String(post.attachment_id) !== filterAttach) return false;
+    return true;
+  });
+
+  grid.innerHTML = '';
+
+  if (filtered.length === 0) {
+    emptyMsg.classList.remove('hidden');
+    return;
+  }
+
+  emptyMsg.classList.add('hidden');
+
+  filtered.forEach((post) => {
+    const item = document.createElement('div');
+    item.className = 'post-thumb';
+    const img = document.createElement('img');
+    img.src = post.image_url;
+    img.alt = '投稿画像';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    item.appendChild(img);
+
+    item.addEventListener('click', () => openDetailModal(post));
+    grid.appendChild(item);
+  });
+}
+
+function openDetailModal(post) {
+  document.getElementById('detail-img').src = post.image_url;
+  document.getElementById('detail-purpose').textContent = post.purpose;
+  document.getElementById('detail-nickname').textContent = post.nickname ? `by ${post.nickname}` : '';
+  openModal('modal-detail');
+}
+
+// ==========================================
+// Supabaseへの投稿処理
+// ==========================================
+async function submitPostToSupabase(purposeText) {
+  if (state.isSubmitting) return;
+  state.isSubmitting = true;
+
+  const submitBtn = document.getElementById('btn-submit-post');
+  const originalLabel = submitBtn.textContent;
+  submitBtn.disabled = true;
+  submitBtn.textContent = '投稿中...';
+
+  try {
+    const blob = dataUrlToBlob(state.tempCompletedImage);
+    const fileName = `post_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.png`;
+
+    const { error: uploadError } = await supabaseClient.storage
+      .from(STORAGE_BUCKET)
+      .upload(fileName, blob, {
+        contentType: 'image/png',
+        cacheControl: '3600',
+        upsert: false
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: publicUrlData } = supabaseClient.storage
+      .from(STORAGE_BUCKET)
+      .getPublicUrl(fileName);
+
+    const imageUrl = publicUrlData.publicUrl;
+
+    const { data: insertedRows, error: insertError } = await supabaseClient
+      .from('posts')
+      .insert([
+        {
+          image_url: imageUrl,
+          purpose: purposeText,
+          nickname: state.nickname,
+          background_id: state.selection.bg,
+          shape_id: state.selection.shape,
+          attachment_id: state.selection.attach
+        }
+      ])
+      .select();
+
+    if (insertError) throw insertError;
+
+    if (insertedRows && insertedRows[0]) {
+      state.posts.unshift(insertedRows[0]);
+    } else {
+      await fetchPostsFromSupabase();
+    }
+
+    document.getElementById('filter-bg').value = '1';
+    document.getElementById('filter-shape').value = '';
+    document.getElementById('filter-attach').value = '';
+
+    renderPostList();
+    showScreen('screen-list');
+  } catch (err) {
+    console.error('投稿エラー:', err);
+    alert('投稿に失敗しました。通信状況やSupabaseの設定を確認してください。');
+    submitBtn.disabled = false;
+  } finally {
+    submitBtn.textContent = originalLabel;
+    state.isSubmitting = false;
+  }
+}
+
+// ==========================================
+// イベントリスナー登録
+// ==========================================
+function setupEventListeners() {
+  ['filter-bg', 'filter-shape', 'filter-attach'].forEach((id) => {
+    document.getElementById(id).addEventListener('change', renderPostList);
+  });
+
+  document.getElementById('btn-edit-nickname').addEventListener('click', () => {
+    openNicknameModal(false);
+  });
+
+  document.getElementById('btn-start-post').addEventListener('click', () => {
+    if (!state.nickname) {
+      openNicknameModal(true);
+    } else {
+      openSelectModal();
+    }
+  });
+
+  const nicknameInput = document.getElementById('input-nickname');
+  const saveNicknameBtn = document.getElementById('btn-save-nickname');
+  nicknameInput.addEventListener('input', () => {
+    saveNicknameBtn.disabled = nicknameInput.value.trim().length === 0;
+  });
+
+  saveNicknameBtn.addEventListener('click', () => {
+    const name = nicknameInput.value.trim();
+    if (!name) return;
+    state.nickname = name;
+    localStorage.setItem('tesuri_nickname', name);
+    updateNicknameUI();
+    closeModal('modal-nickname');
+
+    if (state.isFirstPostFlow) {
+      openSelectModal();
+    }
+  });
+
+  document.getElementById('btn-cancel-nickname').addEventListener('click', () => {
+    closeModal('modal-nickname');
+  });
+
+  document.querySelectorAll('#shape-buttons .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selection.shape = Number(btn.dataset.shape);
+      state.selection.attach = 1;
+      state.selection.fullUrl = '';
+      renderSelectModalUI();
+    });
+  });
+
+  document.querySelectorAll('#genre-tabs .genre-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.selection.genre = Number(btn.dataset.genre);
+      state.selection.attach = 1;
+      state.selection.fullUrl = '';
+      renderSelectModalUI();
+    });
+  });
+
+  document.getElementById('backdrop-select').addEventListener('click', () => {
+    closeModal('modal-select');
+  });
+
+  document.getElementById('btn-start-draw').addEventListener('click', () => {
+    closeModal('modal-select');
+    showScreen('screen-draw');
+    initDrawCanvas();
+  });
+
+  document.getElementById('btn-back-to-select').addEventListener('click', () => {
+    showScreen('screen-list');
+    openSelectModal();
+  });
+
+  const toggleModeBtn = document.getElementById('btn-toggle-mode');
+  if (toggleModeBtn) {
+    toggleModeBtn.addEventListener('click', () => {
+      setPanZoomMode(!state.isPanZoomMode);
+    });
+  }
+
+  document.getElementById('btn-clear-canvas').addEventListener('click', () => {
+    clearDrawingObjects();
+  });
+
+  document.getElementById('btn-done-draw').addEventListener('click', () => {
+    state.tempCompletedImage = exportFullCanvasAsDataUrl(fabricCanvas);
+    document.getElementById('completed-preview').src = state.tempCompletedImage;
+
+    const purposeInput = document.getElementById('input-purpose');
+    purposeInput.value = '';
+    document.getElementById('btn-submit-post').disabled = true;
+
+    showScreen('screen-purpose');
+  });
+
+  document.getElementById('btn-back-to-draw').addEventListener('click', () => {
+    showScreen('screen-draw');
+  });
+
+  const purposeInput = document.getElementById('input-purpose');
+  const submitPostBtn = document.getElementById('btn-submit-post');
+  purposeInput.addEventListener('input', () => {
+    submitPostBtn.disabled = purposeInput.value.trim().length === 0 || state.isSubmitting;
+  });
+
+  submitPostBtn.addEventListener('click', () => {
+    const purposeText = purposeInput.value.trim();
+    if (!purposeText) return;
+    submitPostToSupabase(purposeText);
+  });
+
+  document.getElementById('backdrop-detail').addEventListener('click', () => {
+    closeModal('modal-detail');
+  });
+}
