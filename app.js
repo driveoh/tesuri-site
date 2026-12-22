@@ -132,11 +132,6 @@ function dataUrlToBlob(dataUrl) {
   return new Blob([u8arr], { type: mime });
 }
 
-function formatDate(isoString) {
-  const d = new Date(isoString);
-  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 // ==========================================
 // 初期化処理
 // ==========================================
@@ -252,7 +247,7 @@ function renderSelectModalUI() {
     btn.classList.toggle('is-active', id === state.selection.shape);
   });
 
-    const GENRE_DISPLAY_LABELS = {
+  const GENRE_DISPLAY_LABELS = {
     1: '壁から',
     2: '床から',
     3: '他から'
@@ -265,7 +260,6 @@ function renderSelectModalUI() {
     }
     btn.classList.toggle('is-active', id === state.selection.genre);
   });
-
 
   const strip = document.getElementById('thumb-strip');
   if (!strip) return;
@@ -316,7 +310,7 @@ function renderSelectModalUI() {
 function updateModeUI() {
   const btn = document.getElementById('btn-toggle-mode');
   if (btn) {
-    btn.textContent = state.isPanZoomMode ? '　　　　描く　　　　' : '動かす（拡大・移動）';
+    btn.textContent = state.isPanZoomMode ? '    描く    ' : '動かす（拡大・移動）';
     btn.setAttribute('aria-pressed', String(state.isPanZoomMode));
   }
 
@@ -666,7 +660,6 @@ function renderPostList() {
 function openDetailModal(post) {
   document.getElementById('detail-img').src = post.image_url;
   document.getElementById('detail-purpose').textContent = post.purpose;
-  document.getElementById('detail-date').textContent = formatDate(post.created_at);
   document.getElementById('detail-nickname').textContent = post.nickname ? `by ${post.nickname}` : '';
   openModal('modal-detail');
 }
@@ -725,7 +718,7 @@ async function submitPostToSupabase(purposeText) {
       await fetchPostsFromSupabase();
     }
 
-    document.getElementById('filter-bg').value = '';
+    document.getElementById('filter-bg').value = '1';
     document.getElementById('filter-shape').value = '';
     document.getElementById('filter-attach').value = '';
 
