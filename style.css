@@ -51,7 +51,7 @@ body {
   cursor: pointer;
 }
 
-/* [残す] 絞り込み・ソート（枠なしの文字だけセレクト） */
+/* [残す] 絞り込み・ソート（枠なしの文字＋黒アンダーライン） */
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -65,12 +65,13 @@ body {
   -webkit-appearance: none;
   background: transparent;
   border: none;
-  padding: 4px 14px 4px 0;
+  border-bottom: 1px solid #111111;
+  border-radius: 0;
+  padding: 4px 2px 2px;
   font-size: 0.85rem;
   color: var(--ink);
   cursor: pointer;
 }
-.text-select-wrap::after { content: "▾"; font-size: 0.7rem; color: var(--muted); margin-left: -10px; pointer-events: none; }
 
 /* [残す] 投稿一覧（2列グリッド）と右下FAB */
 .gallery-container { padding: 8px 16px 16px; }
