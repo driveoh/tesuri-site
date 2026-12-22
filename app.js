@@ -252,14 +252,20 @@ function renderSelectModalUI() {
     btn.classList.toggle('is-active', id === state.selection.shape);
   });
 
+    const GENRE_DISPLAY_LABELS = {
+    1: '壁から',
+    2: '床から',
+    3: '他から'
+  };
+
   document.querySelectorAll('#genre-tabs .genre-tab').forEach((btn) => {
     const id = Number(btn.dataset.genre);
-    const matchedGenre = shapeObj?.genres?.find((g) => g.id === id);
-    if (matchedGenre?.label) {
-      btn.textContent = matchedGenre.label;
+    if (GENRE_DISPLAY_LABELS[id]) {
+      btn.textContent = GENRE_DISPLAY_LABELS[id];
     }
     btn.classList.toggle('is-active', id === state.selection.genre);
   });
+
 
   const strip = document.getElementById('thumb-strip');
   if (!strip) return;
