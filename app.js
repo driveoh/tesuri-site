@@ -310,7 +310,7 @@ function renderSelectModalUI() {
 function updateModeUI() {
   const btn = document.getElementById('btn-toggle-mode');
   if (btn) {
-    btn.textContent = state.isPanZoomMode ? '描く' : '動かす（拡大・移動）';
+    btn.textContent = state.isPanZoomMode ? '　　　　描く　　　　' : '動かす（拡大・移動）';
     btn.setAttribute('aria-pressed', String(state.isPanZoomMode));
   }
 
