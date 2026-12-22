@@ -81,7 +81,11 @@
         {
           "id": 3,
           "label": "others",
-          "items": []
+          "items": [
+            { "id": 1, "bg": 1, "thumb": "images/bg1_shape1_others_001.webp", "full": "images/bg1_shape1_others_001.webp" },
+            { "id": 2, "bg": 1, "thumb": "images/bg1_shape1_others_002.webp", "full": "images/bg1_shape1_others_002.webp" },
+            { "id": 3, "bg": 1, "thumb": "images/bg1_shape1_others_003.webp", "full": "images/bg1_shape1_others_003.webp" }
+          ]
         }
       ]
     },
@@ -129,7 +133,17 @@
         {
           "id": 2,
           "label": "floor",
-          "items": []
+          "items": [
+            { "id": 1, "bg": 1, "thumb": "images/bg1_shape2_floor_001.webp", "full": "images/bg1_shape2_floor_001.webp" },
+            { "id": 2, "bg": 1, "thumb": "images/bg1_shape2_floor_002.webp", "full": "images/bg1_shape2_floor_002.webp" },
+            { "id": 3, "bg": 1, "thumb": "images/bg1_shape2_floor_003.webp", "full": "images/bg1_shape2_floor_003.webp" },
+            { "id": 4, "bg": 1, "thumb": "images/bg1_shape2_floor_004.webp", "full": "images/bg1_shape2_floor_004.webp" },
+            { "id": 5, "bg": 1, "thumb": "images/bg1_shape2_floor_005.webp", "full": "images/bg1_shape2_floor_005.webp" },
+            { "id": 6, "bg": 1, "thumb": "images/bg1_shape2_floor_006.webp", "full": "images/bg1_shape2_floor_006.webp" },
+            { "id": 7, "bg": 1, "thumb": "images/bg1_shape2_floor_007.webp", "full": "images/bg1_shape2_floor_007.webp" },
+            { "id": 8, "bg": 1, "thumb": "images/bg1_shape2_floor_008.webp", "full": "images/bg1_shape2_floor_008.webp" },
+            { "id": 9, "bg": 1, "thumb": "images/bg1_shape2_floor_009.webp", "full": "images/bg1_shape2_floor_009.webp" }
+          ]
         },
         {
           "id": 3,
@@ -162,13 +176,19 @@
           "id": 2,
           "label": "floor",
           "items": [
-            { "id": 1, "bg": 1, "thumb": "images/bg1_shape3_floor_001.webp", "full": "images/bg1_shape3_floor_001.webp" }
+            { "id": 1, "bg": 1, "thumb": "images/bg1_shape3_floor_001.webp", "full": "images/bg1_shape3_floor_001.webp" },
+            { "id": 2, "bg": 1, "thumb": "images/bg1_shape3_floor_002.webp", "full": "images/bg1_shape3_floor_002.webp" },
+            { "id": 3, "bg": 1, "thumb": "images/bg1_shape3_floor_003.webp", "full": "images/bg1_shape3_floor_003.webp" },
+            { "id": 4, "bg": 1, "thumb": "images/bg1_shape3_floor_004.webp", "full": "images/bg1_shape3_floor_004.webp" },
+            { "id": 5, "bg": 1, "thumb": "images/bg1_shape3_floor_005.webp", "full": "images/bg1_shape3_floor_005.webp" }
           ]
         },
         {
           "id": 3,
           "label": "others",
-          "items": []
+          "items": [
+            { "id": 1, "bg": 1, "thumb": "images/bg1_shape3_others_001.webp", "full": "images/bg1_shape3_others_001.webp" }
+          ]
         }
       ]
     }
